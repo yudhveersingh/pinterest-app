@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pinterest Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f8f9fa;
+            color: #333;
+        }
+
+        .header {
+            background: white;
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            color: #e60023;
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .logout-btn {
+            background: #e60023;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 5px;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .user-info {
+            background: white;
+            padding: 2rem;
+            border-radius: 10px;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .user-info h2 {
+            color: #e60023;
+            margin-bottom: 1rem;
+        }
+
+        .user-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .detail-item {
+            padding: 1rem;
+            background: #f8f9fa;
+            border-radius: 5px;
+        }
+
+        .detail-label {
+            font-weight: bold;
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .detail-value {
+            margin-top: 0.5rem;
+            color: #333;
+        }
+
+        .boards-section {
+            background: white;
+            padding: 2rem;
+            border-radius: 10px;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .boards-section h2 {
+            color: #e60023;
+            margin-bottom: 1rem;
+        }
+
+        .boards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1rem;
+        }
+
+        .board-card {
+            border: 1px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .board-card:hover {
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .board-name {
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .board-description {
+            color: #666;
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+        }
+
+        .board-stats {
+            display: flex;
+            gap: 1rem;
+            font-size: 0.8rem;
+            color: #666;
+        }
+
+        .pins-section {
+            background: white;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .pins-section h2 {
+            color: #e60023;
+            margin-bottom: 1rem;
+        }
+
+        .pins-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .pin-card {
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .pin-card:hover {
+            transform: scale(1.05);
+        }
+
+        .pin-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+        }
+
+        .pin-info {
+            padding: 1rem;
+        }
+
+        .pin-title {
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .pin-description {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 1rem;
+            border-radius: 5px;
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">Pinterest Dashboard</div>
+        <a href="/logout" class="logout-btn">Logout</a>
+    </div>
+
+    <div class="container">
+        <div class="user-info">
+            <h2>User Information</h2>
+            <div id="userDetails" class="user-details">
+                <div class="loading">Loading user information...</div>
+            </div>
+        </div>
+
+        <div class="boards-section">
+            <h2>Your Boards</h2>
+            <div id="boardsGrid" class="boards-grid">
+                <div class="loading">Loading boards...</div>
+            </div>
+        </div>
+
+        <div class="pins-section">
+            <h2>Recent Pins</h2>
+            <div id="pinsGrid" class="pins-grid">
+                <div class="loading">Select a board to view pins...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Load user information
+        async function loadUserInfo() {
+            try {
+                const response = await fetch('/api/user');
+                if (!response.ok) throw new Error('Failed to fetch user data');
+                
+                const userData = await response.json();
+                displayUserInfo(userData);
+            } catch (error) {
+                document.getElementById('userDetails').innerHTML = 
+                    '<div class="error">Error loading user information: ' + error.message + '</div>';
+            }
+        }
+
+        function displayUserInfo(userData) {
+            const userDetails = document.getElementById('userDetails');
+            userDetails.innerHTML = `
+                <div class="detail-item">
+                    <div class="detail-label">Username</div>
+                    <div class="detail-value">${userData.username || 'N/A'}</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Full Name</div>
+                    <div class="detail-value">${userData.full_name || 'N/A'}</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">About</div>
+                    <div class="detail-value">${userData.about || 'N/A'}</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Website</div>
+                    <div class="detail-value">${userData.website_url || 'N/A'}</div>
+                </div>
+            `;
+        }
+
+        // Load boards
+        async function loadBoards() {
+            try {
+                const response = await fetch('/api/boards');
+                if (!response.ok) throw new Error('Failed to fetch boards');
+                
+                const boardsData = await response.json();
+                displayBoards(boardsData.items || []);
+            } catch (error) {
+                document.getElementById('boardsGrid').innerHTML = 
+                    '<div class="error">Error loading boards: ' + error.message + '</div>';
+            }
+        }
+
+        function displayBoards(boards) {
+            const boardsGrid = document.getElementById('boardsGrid');
+            
+            if (boards.length === 0) {
+                boardsGrid.innerHTML = '<div class="loading">No boards found</div>';
+                return;
+            }
+
+            boardsGrid.innerHTML = boards.map(board => `
+                <div class="board-card" onclick="loadPins('${board.id}')">
+                    <div class="board-name">${board.name}</div>
+                    <div class="board-description">${board.description || 'No description'}</div>
+                    <div class="board-stats">
+                        <span>${board.pin_count || 0} pins</span>
+                        <span>${board.follower_count || 0} followers</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Load pins for a specific board
+        async function loadPins(boardId) {
+            const pinsGrid = document.getElementById('pinsGrid');
+            pinsGrid.innerHTML = '<div class="loading">Loading pins...</div>';
+
+            try {
+                const response = await fetch(`/api/pins/${boardId}`);
+                if (!response.ok) throw new Error('Failed to fetch pins');
+                
+                const pinsData = await response.json();
+                displayPins(pinsData.items || []);
+            } catch (error) {
+                pinsGrid.innerHTML = '<div class="error">Error loading pins: ' + error.message + '</div>';
+            }
+        }
+
+        function displayPins(pins) {
+            const pinsGrid = document.getElementById('pinsGrid');
+            
+            if (pins.length === 0) {
+                pinsGrid.innerHTML = '<div class="loading">No pins found in this board</div>';
+                return;
+            }
+
+            pinsGrid.innerHTML = pins.map(pin => `
+                <div class="pin-card">
+                    <img src="${pin.media?.images?.standard_resolution?.url || 'placeholder.jpg'}" 
+                         alt="${pin.title || 'Pin'}" 
+                         class="pin-image"
+                         onerror="this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjZjBmMGYwIi8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZm9udC1zaXplPSIxNCIgZmlsbD0iIzk5OSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZHk9Ii4zZW0iPk5vIEltYWdlPC90ZXh0Pjwvc3ZnPg=='">
+                    <div class="pin-info">
+                        <div class="pin-title">${pin.title || 'Untitled'}</div>
+                        <div class="pin-description">${pin.description || 'No description'}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', () => {
+            loadUserInfo();
+            loadBoards();
+        });
+    </script>
+</body>
+</html> 
